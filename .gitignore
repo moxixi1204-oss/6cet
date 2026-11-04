@@ -1,0 +1,15 @@
+.cet6-config.json
+.cet6-cache/
+__pycache__/
+*.pyc
+.DS_Store
+.code-backups/
+.venv/
+venv/
+.idea/
+.vscode/
+.env
+.env.*
+*.log
+.pytest_cache/
+node_modules/

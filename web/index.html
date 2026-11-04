@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CET-6 Desk · 六级试卷学习台</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/practice.css">
+<script src="/static/practice.js" type="module"></script>
+<script src="/static/vendor/pdf-lib.min.js" defer></script>
+<script src="/static/vendor/hls.light.min.js" defer></script>
+<script src="/static/app.js" type="module"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="#reader"><span class="logo-mark">6</span><span><strong>CET-6 DESK</strong><small>六级试卷学习台</small></span></a>
+  <nav aria-label="主导航"><a href="#reader">阅读器</a><a href="#writing">写作练习</a><a href="#translation">翻译练习</a><a href="#library">真题资源</a><a href="#notes">听力与笔记</a></nav>
+  <button id="aiSettings" class="header-settings">✦ AI 设置</button><button id="openUpload" class="top-upload">＋ 上传试卷</button>
+</header>
+<main class="app-shell">
+<aside class="sidebar">
+  <section class="side-intro"><span class="eyebrow">YOUR STUDY SPACE</span><h1>今天也要<br><em>稳稳过六级</em></h1><p>看题、查词、听力和手写，都在这里。</p></section>
+  <div class="side-section-title"><span>我的试卷 <b id="fileCount">0</b></span></div>
+  <div id="fileList" class="file-list" aria-label="我的试卷"></div>
+  <button id="dropZone" class="drop-zone"><span>↥</span><strong>拖入 PDF 试卷</strong><small>或点击选择文件 · 每份最多 50 MB</small></button>
+  <input id="pdfInput" type="file" accept=".pdf,application/pdf" multiple hidden>
+  <div class="side-tip"><span class="tip-icon">✦</span><div><strong>纸上思考，更进一步</strong><p>双击选词，拖选段落。切换「手写」后，用鼠标、手指或触控笔书写。</p></div></div>
+  <p class="storage-help">试卷、音频和笔迹保存在此浏览器。清理网站数据会移除本地资料，请及时导出批注 PDF。</p>
+</aside>
+<section class="content" id="reader">
+  <div class="welcome-row"><div><span class="eyebrow">FOCUS READING</span><h2 id="currentTitle">给专注，留一张桌面</h2></div><div class="toolbar-pills"><span class="status-dot"></span><span id="sessionStatus">正在初始化…</span></div></div>
+  <section class="reader-card">
+    <div class="reader-toolbar">
+      <div class="tool-group" role="group" aria-label="阅读工具">
+        <button class="tool active" data-tool="select" aria-pressed="true">⌁ <span>选择</span></button>
+        <button class="tool" data-tool="pen" aria-pressed="false">✎ <span>手写</span></button>
+        <button class="tool" data-tool="eraser" aria-pressed="false">⌫ <span>擦除</span></button>
+        <input id="penColor" type="color" value="#d2643e" aria-label="画笔颜色" title="画笔颜色">
+        <select id="penWidth" aria-label="画笔粗细"><option value="2.4">细笔</option><option value="4">中笔</option><option value="7">粗笔</option></select>
+        <button id="undoInk" class="icon-btn" title="撤销本页笔迹" aria-label="撤销本页笔迹">↶</button>
+        <button id="redoInk" class="icon-btn" title="恢复本页笔迹" aria-label="恢复本页笔迹">↷</button>
+      </div>
+      <div class="page-controls">
+        <button id="zoomOut" aria-label="缩小">−</button><span id="zoomValue">100%</span><button id="zoomIn" aria-label="放大">＋</button><button id="fitPage">适合宽度</button>
+        <span class="divider"></span><span class="scroll-mode">连续滚动</span><span id="pageInfo" aria-live="polite">— / —</span>
+      </div>
+      <button id="exportPdf" class="small-btn">导出批注 PDF</button>
+    </div>
+    <div class="reader-body">
+      <div class="reader-document">
+      <div id="readerViewport" class="reader-viewport" tabindex="0" aria-label="试卷阅读区域" aria-describedby="pageHint">
+        <div id="pdfEmpty" class="pdf-empty"><div class="paper-icon">▤</div><span class="eyebrow">ONE PAPER. ONE STEP CLOSER.</span><h3>从一份真题开始</h3><p>上传本地 PDF，或从下方真题库打开试卷。</p><button id="emptyUpload" class="primary-btn">选择 PDF 文件</button><a href="#library" class="empty-link">先看看真题资源 ↓</a></div>
+        <div id="pageStack" class="page-stack" hidden></div>
+        <p id="readerMessage" class="reader-message" role="status" hidden></p>
+      </div>
+      <div id="pageNavigation" class="reader-pagination" hidden>
+        <p id="pageHint">整卷连续阅读 · 上下滚动浏览所有页</p>
+      </div>
+      </div>
+      <aside id="translatePanel" class="translate-panel" aria-label="翻译与 AI 助手">
+        <div class="panel-label"><span>STUDY ASSISTANT</span><span id="aiBadge" class="ai-badge">词典模式</span></div>
+        <h3>每个不懂，都值得弄懂。</h3>
+        <p class="assistant-hint">AI 讲解会先翻译，再分析段落意图；选中题目时，会逐项翻译并比较选项。</p>
+        <label class="field-label" for="selectedText">所选内容 / 也可粘贴英文</label>
+        <textarea id="selectedText" rows="4" maxlength="5000" placeholder="拖选或粘贴英文；讲解题目时，请包含题干、全部选项及相关原文。"></textarea>
+        <div class="assistant-actions"><button id="translateSelection" class="small-btn">英 → 中</button><button id="explainSelection" class="small-btn">✦ AI 讲解</button></div>
+        <div id="translationResult" class="translation-result" aria-live="polite">准备好后，选一段读读看。</div>
+        <p id="translationProvider" class="provider-label"></p>
+        <label class="field-label" for="questionInput">有问题，直接问</label>
+        <textarea id="questionInput" rows="2" maxlength="2000" placeholder="例如：作者为什么在这里举例？B 和 D 的区别是什么？"></textarea>
+        <button id="askAi" class="primary-btn ask-button">问问 AI ↗</button>
+        <div class="translation-foot"><a id="moreTranslate" href="https://fanyi.youdao.com/" target="_blank" rel="noreferrer">网页翻译 ↗</a><button id="assistantSettings" class="text-btn">配置 AI</button></div>
+        <small class="privacy-note">点击翻译或提问，仅将所选文字和问题发送至翻译服务 / 你配置的 AI，不发送整份试卷。AI 讲解请结合答案复核。</small>
+      </aside>
+    </div>
+    <div class="reader-footer"><span id="inkStatus">笔迹按页自动保存 · 支持触控笔</span><span id="fileMeta">PDF 在本机浏览器内解析</span></div>
+  </section>
+  <div id="translateBubble" class="translate-bubble" hidden><button id="bubbleTranslate">翻译</button><button id="bubbleExplain">✦ 讲解</button></div>
+  <section id="library" class="library-section">
+    <div class="library-heading"><div><span class="eyebrow">CET-6 ARCHIVE · 2022—2026</span><h2>真题，是最好的练习</h2><p id="resourceSummary">正在读取已搜索的资源目录…</p></div><button id="refreshResources" class="primary-btn">↻ 更新资源目录</button></div>
+    <div class="library-filters"><div id="yearFilters" class="year-filters" role="group" aria-label="按年份筛选"></div><select id="resourceKind" aria-label="资源类型"><option value="whole">真题与答案</option><option value="paper">仅真题</option><option value="answer">仅答案</option><option value="all">全部 PDF</option><option value="section">分项练习</option><option value="collection">汇编</option></select><input id="resourceSearch" aria-label="搜索真题资源" placeholder="搜索月份、套数、答案…"></div>
+    <p id="resourceNote" class="resource-note"></p><div id="resourceGrid" class="resource-grid"></div>
+    <div class="library-bottom"><a id="sourceLink" href="https://english-exam.lazynote.cn/cet6/downloads/" target="_blank" rel="noreferrer">查看来源总目录 ↗</a><a id="extraSearch" target="_blank" rel="noreferrer">补充搜索其他来源 ↗</a><button id="exportCatalog" class="text-btn">导出资源清单</button></div>
+  </section>
+</section>
+</main>
+<main id="notes" class="practice-workspace notes-workspace" hidden aria-labelledby="notesTitle">
+  <div class="practice-heading"><div><span class="eyebrow">LISTEN & REFLECT</span><h1 id="notesTitle">听见重点，记下收获。</h1><p>专心听一段，把听懂的和还没听懂的，都留下来。</p></div><span class="practice-number">LISTENING & NOTES</span></div>
+  <section class="notes-paper-bar card" aria-label="选择听力与笔记所属试卷">
+    <div class="notes-paper-picker"><label for="notesPaperSelect">当前试卷</label><select id="notesPaperSelect" disabled><option value="">正在读取我的试卷…</option></select><p id="notesPaperHint" role="status">音频和笔记会自动关联到所选试卷。</p></div>
+    <a href="#reader" class="small-btn notes-reader-link">返回试卷阅读 ↗</a>
+  </section>
+  <section class="bottom-grid notes-grid" aria-label="音频播放器与试卷笔记">
+    <div class="listening-column">
+    <article class="audio-card card">
+      <div class="card-heading"><div><span class="eyebrow">LISTENING</span><h3>把耳朵，也叫醒</h3></div><button id="audioUpload" class="small-btn">上传音频</button><input id="audioInput" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden></div>
+      <div class="audio-source-picker"><button id="audioOnline" class="small-btn" aria-pressed="true" disabled>在线原声音频</button><button id="audioLocal" class="small-btn" aria-pressed="false" disabled>我上传的音频</button><button id="audioRetry" class="text-btn" hidden>重新连接</button></div><p id="audioStatus" class="transcript-help" role="status">选择套卷后自动加载在线音频，也可上传自己的音频。</p>
+      <div id="audioEmpty" class="audio-empty"><span class="wave-icon">♫</span><div><strong id="audioEmptyTitle">等待这套试卷的听力</strong><p id="audioEmptyHint">选择套卷后自动加载在线音频</p></div></div>
+      <div id="audioPlayer" class="audio-player" hidden><div class="audio-top"><span id="audioName"></span><span id="audioTime">00:00 / 00:00</span></div><input id="audioSeek" aria-label="听力播放进度" type="range" min="0" max="1000" value="0"><div class="audio-controls"><button id="audioBack" class="small-btn" aria-label="后退十秒">−10s</button><button id="audioPlay" class="play-btn" aria-label="播放听力">▶</button><button id="audioForward" class="small-btn" aria-label="前进十秒">+10s</button><select id="audioSpeed" aria-label="听力倍速"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select><button id="audioMute" class="small-btn">静音</button><button id="removeAudio" class="text-btn">移除</button></div><div class="audio-section-control"><button id="audioPlaySection" class="small-btn" disabled>播放本段</button><span>对应下方选中的听力段落</span></div><div class="audio-loop"><button id="audioMarkA" class="small-btn">标记 A</button><button id="audioMarkB" class="small-btn">标记 B</button><span id="audioLoopStatus">A 未标记 · B 未标记</span><button id="audioLoopToggle" class="small-btn" disabled aria-pressed="false">A–B 循环</button><button id="audioLoopClear" class="text-btn">清除</button></div><audio id="audio" preload="metadata"></audio></div>
+    </article>
+    <article class="transcript-card card" aria-labelledby="transcriptTitle">
+      <div class="card-heading"><div><span class="eyebrow">LISTENING TRANSCRIPT</span><h3 id="transcriptTitle">专心读懂，每一段</h3></div><button id="transcriptToggle" class="small-btn" aria-expanded="true" aria-controls="transcriptViewer" disabled>隐藏原文</button></div>
+      <p id="transcriptCatalogStatus" class="transcript-help" role="status">正在读取听力原文目录…</p>
+      <div class="transcript-picker"><label for="transcriptSelect">原文所属套卷</label><select id="transcriptSelect" disabled><option value="">正在读取…</option></select><button id="transcriptAuto" class="text-btn" disabled>按当前试卷匹配</button></div>
+      <div class="native-transcript-tools"><label class="chinese-toggle"><input id="transcriptChinese" type="checkbox"> 显示中文译文</label><button id="transcriptImport" class="small-btn" disabled>导入我的原文</button></div>
+      <p id="transcriptMatch" class="transcript-match" role="status"></p>
+      <div id="transcriptSegments" class="transcript-segments" role="group" aria-label="听力原文分段"></div>
+      <div class="transcript-source-line"><a id="transcriptSource" target="_blank" rel="noreferrer" hidden>在来源网站打开原文 ↗</a><button id="transcriptRetry" class="text-btn">重新加载</button></div>
+      <div id="transcriptViewer"><p id="transcriptReadStatus" class="transcript-help" role="status"></p><div id="transcriptText" class="native-transcript" tabindex="0" aria-label="听力原文阅读区" aria-busy="false"></div></div>
+      <p class="transcript-help">在线原文按需读取，保留来源署名；导入的文字只保存在本机浏览器。选择段落后，点击播放器的“播放本段”即可定位；也可标记 A、B 反复精听。</p>
+    </article>
+    </div>
+    <div class="listening-side"><article class="listening-assistant card"><div class="card-heading"><div><span class="eyebrow">LISTENING TUTOR</span><h3>把没听懂的，弄明白</h3></div></div><label for="listeningSelection" class="transcript-help">在左侧选中英文，或直接输入</label><textarea id="listeningSelection" maxlength="5000" placeholder="选中单词或段落；分析题目时请一并粘贴题干、选项及相关原文。"></textarea><div class="listening-actions"><button id="listeningTranslate" class="small-btn">翻译</button><button id="listeningExplain" class="small-btn">AI 讲解</button><button id="listeningToNotes" class="text-btn">＋ 加入笔记</button></div><p class="transcript-help">先翻译，再分析说话意图或比较选项。仅发送框内文字；需要上下文时可一并粘贴。</p><p id="listeningResult" class="listening-result" role="status"></p></article>
+    <article class="notes-card card"><div class="card-heading"><div><span class="eyebrow">QUICK NOTES</span><h3>让思路，留下来</h3></div><span class="save-state" id="noteState">自动保存</span></div><textarea id="notesInput" aria-label="试卷笔记" placeholder="记下生词、长难句，或刚刚理清的思路……"></textarea><div class="note-foot"><span>每份试卷独立保存笔记</span><button id="exportNotes" class="text-btn">导出笔记 ↗</button></div></article>
+  </div>
+  </section>
+  <p class="notes-storage-hint">上传的音频和笔记保存在此浏览器；在线音频按需联网播放。切换套卷会停止旧在线音频，点击播放才会出声。</p>
+</main>
+<main id="practiceWorkspace" class="practice-workspace" hidden aria-label="写作与翻译练习"></main>
+<dialog id="transcriptImportDialog" aria-labelledby="transcriptImportTitle"><div class="dialog-head"><h2 id="transcriptImportTitle">导入我的听力原文</h2><button id="transcriptImportClose" class="icon-btn" aria-label="关闭原文导入">×</button></div><label for="transcriptImportFile">选择 TXT / SRT 文件</label><input id="transcriptImportFile" type="file" accept=".txt,.srt,text/plain"><label for="transcriptImportText">或粘贴、编辑原文</label><textarea id="transcriptImportText" maxlength="100000" placeholder="粘贴原文，按空行分段…"></textarea><p id="transcriptImportStatus" class="transcript-help" role="status"></p><button id="transcriptImportSave" class="primary-btn">保存到当前试卷</button></dialog>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle"><form id="settingsForm"><div class="dialog-head"><div><span class="eyebrow">YOUR AI TUTOR</span><h2 id="settingsTitle">配置你的 AI 助教</h2></div><button id="closeSettings" type="button" class="icon-btn" aria-label="关闭设置">×</button></div><p>支持 Chat Completions 兼容接口。配置后，翻译与讲解都会使用你选择的模型。</p><label for="apiBase">API 基础地址</label><input id="apiBase" type="url" required placeholder="https://你的服务商/v1" autocomplete="off"><small>填写基础地址，不要包含 /chat/completions。也支持本机模型的 HTTP 地址。</small><label for="apiModel">模型名称</label><input id="apiModel" required placeholder="填写服务商的模型 ID" autocomplete="off"><label for="apiVisionModel">识图模型（可选）</label><input id="apiVisionModel" placeholder="留空则使用上面的模型" autocomplete="off"><small>上传写作或翻译图片后，识别文字需要支持图片输入的模型。使用同一 API 地址和密钥。</small><label for="apiKey">API 密钥</label><input id="apiKey" type="password" placeholder="填写后仅保存到本机" autocomplete="new-password"><small id="keyHint">本机模型不需要密钥时可留空。</small><p class="settings-privacy">密钥保存在本机配置文件，不写入浏览器存储。点击识别会发送当前图片；点击点评会发送题目和正文。其他翻译与讲解发送所选文本和问题，费用由你的服务商计费。</p><p id="settingsStatus" role="status"></p><div class="dialog-actions"><button id="deleteConfig" type="button" class="text-btn">移除本机配置</button><button id="checkConfig" type="button" class="small-btn">测试已保存配置</button><button type="submit" class="primary-btn">保存配置</button></div></form></dialog>
+<div id="toast" class="toast" role="status"></div>
+</body>
+</html>
